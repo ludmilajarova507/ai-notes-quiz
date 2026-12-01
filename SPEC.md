@@ -8,7 +8,7 @@
 - **Иконки:** `lucide-react`
 - **Шрифты:** Google Fonts — `Plus Jakarta Sans` (UI и текст конспекта) и `JetBrains Mono` (термины, бейджи, счётчики, код)
 - **Backend / Serverless:** Netlify Functions v2 (`netlify/functions/generate.mts`) + встроенный серверный middleware Vite для локальной разработки (`vite dev`) и предпросмотра (`vite preview`) по единому маршруту `POST /api/generate`
-- **AI SDK:** `@google/genai` (`>= 3.5.0`), актуальный **Interactions API** (`ai.interactions.create`), модель **`gemini-3.1-flash-lite`**, строгий JSON Structured Output + серверная валидация через `zod`
+- **AI SDK:** `@google/genai` (`>= 3.5.0`), актуальный **Interactions API** (`ai.interactions.create`), модель **`gemini-3.5-flash-lite`**, строгий JSON Structured Output + серверная валидация через `zod`
 - **Хранение данных:** браузерное хранилище `localStorage` с версионированным ключом `ai_notes_quiz_library_v1` и `ai_notes_quiz_theme_v1`
 - **Контроль качества:** ESLint 9 (Flat Config), TypeScript (`tsc --noEmit`), Playwright (`@playwright/test`)
 - **Инфраструктура и деплой:** Git + GitHub CLI (`gh`) + Netlify CLI (`netlify-cli`)
@@ -93,17 +93,17 @@ export interface SavedStudySession {
 }
 ```
 
-### 4.2. Вызов `gemini-3.1-flash-lite` на сервере
+### 4.2. Вызов `gemini-3.5-flash-lite` на сервере
 В модуле `src/server/generateStudyPack.ts` (используемом и в `netlify/functions/generate.mts`, и в dev/preview сервере Vite):
 - Инициализируется `new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY })`.
 - Вызывается `ai.interactions.create`:
-  - `model: "gemini-3.1-flash-lite"`
+  - `model: "gemini-3.5-flash-lite"`
   - `system_instruction`: детальная инструкция эксперта-методиста по IT и AI с адаптацией под выбранный `goal` (`quick` / `interview` / `technical`) и строгим требованием генерировать ровно `quizCount` тестовых вопросов с 4 вариантами ответа и подробным объяснением.
   - `response_format`: `{ type: "text", mime_type: "application/json", schema: studyPackJsonSchema }`.
 - Полученный `interaction.output_text` парсится и валидируется через `Zod`, каждому вопросу и карточке назначаются детерминированные `id`.
 
 ### 4.3. Коды ответа
-- `200 OK`: `{ pack: GeneratedStudyPack, model: "gemini-3.1-flash-lite" }`
+- `200 OK`: `{ pack: GeneratedStudyPack, model: "gemini-3.5-flash-lite" }`
 - `400 Bad Request`: некорректная длина текста или неверные параметры (`{ error: string }`)
 - `500 / 502`: отсутствие `GEMINI_API_KEY` или ошибка внешнего API с понятным русскоязычным сообщением для пользователя.
 
@@ -133,7 +133,7 @@ ai-notes-quiz/
 │   │   ├── exportMarkdown.ts     # Формирование и скачивание .md файла
 │   │   └── apiClient.ts          # Клиентский запрос к POST /api/generate
 │   ├── server/
-│   │   └── generateStudyPack.ts  # Общее ядро интеграции с gemini-3.1-flash-lite
+│   │   └── generateStudyPack.ts  # Общее ядро интеграции с gemini-3.5-flash-lite
 │   └── components/
 │       ├── SidebarLibrary.tsx    # Левый сайдбар с поиском, оценками и удалением
 │       ├── StatsDashboard.tsx    # Верхний мини-дашборд статистики + переключатель темы

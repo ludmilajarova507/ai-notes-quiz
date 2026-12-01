@@ -98,7 +98,7 @@ test.describe('Конспект.AI — Комплексные E2E сценари
         status: 200,
         contentType: 'application/json; charset=utf-8',
         body: JSON.stringify({
-          model: 'gemini-3.1-flash-lite',
+          model: 'gemini-3.5-flash-lite',
           pack: {
             title: 'Конспект по TypeScript Generics',
             tldr: 'Дженерики позволяют писать переиспользуемые функции и типы с сохранением строгой проверки на этапе компиляции.',
@@ -231,7 +231,7 @@ test.describe('Конспект.AI — Комплексные E2E сценари
     expect(json.error).toContain('40 символов');
   });
 
-  test('Реальная живая генерация через модель gemini-3.1-flash-lite без моков', async ({
+  test('Реальная живая генерация через модель gemini-3.5-flash-lite без моков', async ({
     page,
   }) => {
     test.setTimeout(60000);

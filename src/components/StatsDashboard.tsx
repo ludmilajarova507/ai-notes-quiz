@@ -59,7 +59,7 @@ export const StatsDashboard: React.FC<StatsDashboardProps> = ({
             >
               Выжимка конспекта, карточки и проверка знаний на базе{' '}
               <span className="font-mono-code font-medium">
-                gemini-3.1-flash-lite
+                gemini-3.5-flash-lite
               </span>
             </p>
           </div>

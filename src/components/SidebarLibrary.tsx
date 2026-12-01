@@ -97,7 +97,7 @@ export const SidebarLibrary: React.FC<SidebarLibraryProps> = ({
                   color: 'var(--accent-primary)',
                 }}
               >
-                3.1-lite
+                3.5-lite
               </span>
             </div>
             <p

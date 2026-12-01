@@ -56,7 +56,7 @@ export const GenerationStepper: React.FC = () => {
           </div>
           <div>
             <h2 className="text-sm font-bold">
-              Gemini 3.1 Flash-Lite обрабатывает конспект
+              Gemini 3.5 Flash-Lite обрабатывает конспект
             </h2>
             <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
               Обычно генерация занимает 2–5 секунд

@@ -414,7 +414,7 @@ export const MaterialInputPanel: React.FC<MaterialInputPanelProps> = ({
         <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
           Модель ИИ:{' '}
           <span className="font-mono-code font-medium" style={{ color: 'var(--text-secondary)' }}>
-            gemini-3.1-flash-lite
+            gemini-3.5-flash-lite
           </span>{' '}
           (Structured JSON Output)
         </p>

@@ -141,7 +141,7 @@ export default function App() {
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : 'Не удалось получить ответ от модели gemini-3.1-flash-lite',
+          : 'Не удалось получить ответ от модели gemini-3.5-flash-lite',
       );
     } finally {
       setIsGenerating(false);

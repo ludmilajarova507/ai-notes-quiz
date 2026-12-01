@@ -6,7 +6,7 @@ import type {
   StudyGoal,
 } from '../types/study';
 
-export const GEMINI_MODEL_ID = 'gemini-3.1-flash-lite';
+export const GEMINI_MODEL_ID = 'gemini-3.5-flash-lite';
 
 export const GenerateRequestSchema = z.object({
   content: z
@@ -54,89 +54,104 @@ const RawStudyPackSchema = z.object({
     .max(12),
 });
 
-const studyPackJsonSchema = {
-  type: 'object',
-  properties: {
-    title: {
-      type: 'string',
-      description: 'Краткий и ёмкий заголовок конспекта на русском языке.',
-    },
-    tldr: {
-      type: 'string',
-      description:
-        'Краткая выжимка (TL;DR) из 2–4 предложений, передающая главную суть материала.',
-    },
-    keyPoints: {
-      type: 'array',
-      description: 'Список из 4–7 главных тезисов материала по пунктам.',
-      items: { type: 'string' },
-    },
-    glossary: {
-      type: 'array',
-      description: 'Словарь из 4–6 ключевых терминов с точными определениями.',
-      items: {
-        type: 'object',
-        properties: {
-          term: { type: 'string', description: 'Название термина или концепции.' },
-          definition: {
-            type: 'string',
-            description: 'Понятное и точное определение термина.',
+function buildStudyPackJsonSchema(quizCount: QuizCount) {
+  return {
+    type: 'object',
+    properties: {
+      title: {
+        type: 'string',
+        description: 'Краткий и ёмкий заголовок конспекта на русском языке.',
+      },
+      tldr: {
+        type: 'string',
+        description:
+          'Краткая выжимка (TL;DR) из 2–4 предложений, передающая главную суть материала.',
+      },
+      keyPoints: {
+        type: 'array',
+        description: 'Список из 4–7 главных тезисов материала по пунктам.',
+        minItems: 4,
+        maxItems: 7,
+        items: { type: 'string' },
+      },
+      glossary: {
+        type: 'array',
+        description: 'Словарь из 3–6 ключевых терминов с точными определениями.',
+        minItems: 3,
+        maxItems: 6,
+        items: {
+          type: 'object',
+          properties: {
+            term: {
+              type: 'string',
+              description: 'Название термина или концепции.',
+            },
+            definition: {
+              type: 'string',
+              description: 'Понятное и точное определение термина.',
+            },
           },
+          required: ['term', 'definition'],
         },
-        required: ['term', 'definition'],
+      },
+      flashcards: {
+        type: 'array',
+        description: 'Набор из 4–6 двусторонних флеш-карточек для запоминания.',
+        minItems: 4,
+        maxItems: 6,
+        items: {
+          type: 'object',
+          properties: {
+            front: {
+              type: 'string',
+              description: 'Вопрос или термин на лицевой стороне карточки.',
+            },
+            back: {
+              type: 'string',
+              description: 'Развёрнутый, но лаконичный ответ на обороте.',
+            },
+            hint: {
+              type: 'string',
+              description: 'Короткая подсказка без прямого раскрытия ответа.',
+            },
+          },
+          required: ['front', 'back'],
+        },
+      },
+      quiz: {
+        type: 'array',
+        description: `Проверочный тест ровно из ${quizCount} вопросов, в каждом строго 4 варианта ответа.`,
+        minItems: quizCount,
+        maxItems: quizCount,
+        items: {
+          type: 'object',
+          properties: {
+            question: { type: 'string', description: 'Формулировка вопроса.' },
+            options: {
+              type: 'array',
+              description:
+                'Строго 4 разных варианта ответа (A, B, C, D), только один верный.',
+              minItems: 4,
+              maxItems: 4,
+              items: { type: 'string' },
+            },
+            correctIndex: {
+              type: 'integer',
+              description: 'Индекс правильного ответа от 0 до 3.',
+            },
+            explanation: {
+              type: 'string',
+              description:
+                'Краткое объяснение, почему правильный ответ верен, а остальные ошибочны.',
+            },
+          },
+          required: ['question', 'options', 'correctIndex', 'explanation'],
+        },
       },
     },
-    flashcards: {
-      type: 'array',
-      description: 'Набор из 5–8 двусторонних флеш-карточек для запоминания.',
-      items: {
-        type: 'object',
-        properties: {
-          front: {
-            type: 'string',
-            description: 'Вопрос или термин на лицевой стороне карточки.',
-          },
-          back: {
-            type: 'string',
-            description: 'Развёрнутый, но лаконичный ответ на обороте.',
-          },
-          hint: {
-            type: 'string',
-            description: 'Короткая подсказка без прямого раскрытия ответа.',
-          },
-        },
-        required: ['front', 'back'],
-      },
-    },
-    quiz: {
-      type: 'array',
-      description:
-        'Проверочный тест ровно из запрошенного числа вопросов с 4 вариантами ответа.',
-      items: {
-        type: 'object',
-        properties: {
-          question: { type: 'string', description: 'Формулировка вопроса.' },
-          options: {
-            type: 'array',
-            description: 'Ровно 4 варианта ответа, только один верный.',
-            items: { type: 'string' },
-          },
-          correctIndex: {
-            type: 'integer',
-            description: 'Индекс правильного ответа от 0 до 3.',
-          },
-          explanation: {
-            type: 'string',
-            description:
-              'Краткое объяснение, почему правильный ответ верен, а остальные ошибочны.',
-          },
-        },
-        required: ['question', 'options', 'correctIndex', 'explanation'],
-      },
-    },
-  },
-  required: ['title', 'tldr', 'keyPoints', 'glossary', 'flashcards', 'quiz'],
-};
+    required: ['title', 'tldr', 'keyPoints', 'glossary', 'flashcards', 'quiz'],
+  };
+}
 
 function buildSystemInstruction(goal: StudyGoal, quizCount: QuizCount): string {
   const goalGuidance: Record<StudyGoal, string> = {
@@ -181,13 +196,13 @@ export async function generateStudyPackFromGemini(params: {
     response_format: {
       type: 'text',
       mime_type: 'application/json',
-      schema: studyPackJsonSchema,
+      schema: buildStudyPackJsonSchema(params.quizCount),
     },
   });
 
   const rawText = interaction.output_text;
   if (!rawText) {
-    throw new Error('Модель gemini-3.1-flash-lite вернула пустой ответ.');
+    throw new Error('Модель gemini-3.5-flash-lite вернула пустой ответ.');
   }
 
   const parsedJson: unknown = JSON.parse(rawText);

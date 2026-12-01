@@ -39,6 +39,6 @@ export async function requestStudyPackGeneration(params: {
 
   return {
     pack: payload.pack,
-    model: payload.model ?? 'gemini-3.1-flash-lite',
+    model: payload.model ?? 'gemini-3.5-flash-lite',
   };
 }
