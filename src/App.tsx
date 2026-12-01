@@ -8,6 +8,7 @@ import { QuizView } from './components/QuizView';
 import { SidebarLibrary } from './components/SidebarLibrary';
 import { StatsDashboard } from './components/StatsDashboard';
 import { SummaryView } from './components/SummaryView';
+import { requestStudyPackGeneration } from './lib/apiClient';
 import {
   buildStudyPackMarkdown,
   downloadStudyPackMarkdown,
@@ -108,30 +109,43 @@ export default function App() {
     setErrorMessage(null);
   };
 
-  const handleSubmitGenerate = () => {
-    if (inputContent.trim().length < 40) return;
+  const handleSubmitGenerate = async () => {
+    const trimmed = inputContent.trim();
+    if (trimmed.length < 40 || isGenerating) return;
+
     setIsGenerating(true);
     setErrorMessage(null);
 
-    // До подключения серверного Gemini API на Шаге 5 используется локальный превью-пакет
-    window.setTimeout(() => {
-      const matchedPreset =
-        DEMO_PRESETS.find((p) => p.goal === goal) ?? DEMO_PRESETS[0];
+    try {
+      const { pack } = await requestStudyPackGeneration({
+        content: trimmed,
+        goal,
+        quizCount,
+      });
+
       const newSession: SavedStudySession = {
         id: `session-${Date.now()}`,
         createdAt: new Date().toISOString(),
-        sourcePreview: inputContent.trim().slice(0, 180),
+        sourcePreview: trimmed.slice(0, 180),
         goal,
         quizCount,
-        pack: matchedPreset.previewPack,
+        pack,
         bestQuizScore: null,
         knownCardIds: [],
       };
+
       setSessions((prev) => [newSession, ...prev]);
       setActiveSessionId(newSession.id);
       setActiveTab('summary');
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Не удалось получить ответ от модели gemini-3.1-flash-lite',
+      );
+    } finally {
       setIsGenerating(false);
-    }, 1800);
+    }
   };
 
   const handleToggleKnownCard = (cardId: string, known: boolean) => {
