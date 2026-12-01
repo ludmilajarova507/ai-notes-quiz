@@ -1,10 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  BookOpen,
-  HelpCircle,
-  Layers,
-} from 'lucide-react';
+import { ArrowLeft, BookOpen, HelpCircle, Layers } from 'lucide-react';
 import { DEMO_PRESETS } from './data/demoPresets';
 import { FlashcardsView } from './components/FlashcardsView';
 import { GenerationStepper } from './components/GenerationStepper';
@@ -13,8 +8,18 @@ import { QuizView } from './components/QuizView';
 import { SidebarLibrary } from './components/SidebarLibrary';
 import { StatsDashboard } from './components/StatsDashboard';
 import { SummaryView } from './components/SummaryView';
+import {
+  buildStudyPackMarkdown,
+  downloadStudyPackMarkdown,
+} from './lib/exportMarkdown';
+import {
+  computeDashboardMetrics,
+  loadSavedTheme,
+  loadStudySessions,
+  saveStudySessions,
+  saveTheme,
+} from './lib/storage';
 import type {
-  DashboardMetrics,
   DemoPreset,
   QuizCount,
   ResultTab,
@@ -24,11 +29,13 @@ import type {
 } from './types/study';
 
 export default function App() {
-  const [theme, setTheme] = useState<ThemeMode>('light');
+  const [theme, setTheme] = useState<ThemeMode>(() => loadSavedTheme());
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const [sessions, setSessions] = useState<SavedStudySession[]>([]);
+  const [sessions, setSessions] = useState<SavedStudySession[]>(() =>
+    loadStudySessions(),
+  );
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ResultTab>('summary');
 
@@ -41,32 +48,19 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    saveTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    saveStudySessions(sessions);
+  }, [sessions]);
 
   const activeSession = useMemo(
     () => sessions.find((item) => item.id === activeSessionId) ?? null,
     [sessions, activeSessionId],
   );
 
-  const metrics: DashboardMetrics = useMemo(() => {
-    const scored = sessions.filter((s) => s.bestQuizScore !== null);
-    const avg =
-      scored.length > 0
-        ? Math.round(
-            scored.reduce((sum, s) => sum + (s.bestQuizScore ?? 0), 0) /
-              scored.length,
-          )
-        : null;
-    const totalKnown = sessions.reduce(
-      (sum, s) => sum + s.knownCardIds.length,
-      0,
-    );
-    return {
-      topicsStudied: sessions.length,
-      averageQuizScore: avg,
-      totalKnownCards: totalKnown,
-    };
-  }, [sessions]);
+  const metrics = useMemo(() => computeDashboardMetrics(sessions), [sessions]);
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
@@ -119,16 +113,17 @@ export default function App() {
     setIsGenerating(true);
     setErrorMessage(null);
 
-    // Визуальный превью-поток до подключения серверного API на Шаге 5
+    // До подключения серверного Gemini API на Шаге 5 используется локальный превью-пакет
     window.setTimeout(() => {
-      const fallbackPreset = DEMO_PRESETS[0];
+      const matchedPreset =
+        DEMO_PRESETS.find((p) => p.goal === goal) ?? DEMO_PRESETS[0];
       const newSession: SavedStudySession = {
         id: `session-${Date.now()}`,
         createdAt: new Date().toISOString(),
         sourcePreview: inputContent.trim().slice(0, 180),
         goal,
         quizCount,
-        pack: fallbackPreset.previewPack,
+        pack: matchedPreset.previewPack,
         bestQuizScore: null,
         knownCardIds: [],
       };
@@ -136,7 +131,7 @@ export default function App() {
       setActiveSessionId(newSession.id);
       setActiveTab('summary');
       setIsGenerating(false);
-    }, 2400);
+    }, 1800);
   };
 
   const handleToggleKnownCard = (cardId: string, known: boolean) => {
@@ -169,9 +164,14 @@ export default function App() {
     );
   };
 
+  const handleExportMarkdown = () => {
+    if (!activeSession) return;
+    downloadStudyPackMarkdown(activeSession);
+  };
+
   const handleCopySummary = async () => {
     if (!activeSession) return;
-    const text = `# ${activeSession.pack.title}\n\n${activeSession.pack.tldr}`;
+    const text = buildStudyPackMarkdown(activeSession);
     if (navigator.clipboard) {
       await navigator.clipboard.writeText(text);
     }
@@ -202,7 +202,7 @@ export default function App() {
             onToggleTheme={toggleTheme}
             onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
             canExport={Boolean(activeSession)}
-            onExportMarkdown={() => {}}
+            onExportMarkdown={handleExportMarkdown}
           />
 
           {isGenerating ? (
@@ -227,7 +227,6 @@ export default function App() {
             />
           ) : (
             <div data-testid="study-pack-workspace" className="space-y-5">
-              {/* Заголовок активного конспекта + возврат к вводу */}
               <div
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 sm:p-5"
                 style={{
@@ -254,7 +253,6 @@ export default function App() {
                   </h2>
                 </div>
 
-                {/* Навигация по вкладкам с иконками и счётчиками */}
                 <div
                   role="tablist"
                   aria-label="Разделы конспекта"
@@ -362,7 +360,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Контент выбранной вкладки */}
               {activeTab === 'summary' && (
                 <SummaryView
                   pack={activeSession.pack}
